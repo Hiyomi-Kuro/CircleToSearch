@@ -35,7 +35,7 @@ class OverlayActivity : ComponentActivity() {
         loadScreenshot()
 
         setContent {
-            CircleToSearchTheme {
+            CircleToSearchTheme(transparentSystemBars = true) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = Color.Transparent,
@@ -68,7 +68,7 @@ class OverlayActivity : ComponentActivity() {
         super.onDestroy()
         if (isFinishing) {
             BitmapRepository.clear()
-            StorageUtils.clearAppCache(this)
+            StorageUtils.deleteTemporaryScreenshot(this)
         }
     }
 }

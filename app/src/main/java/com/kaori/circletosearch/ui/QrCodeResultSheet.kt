@@ -7,18 +7,12 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +27,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +39,9 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.LocationOn
@@ -56,7 +56,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -175,11 +174,11 @@ fun QrCodeResultSheet(
                 Text(titleText, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
                 
                 if (results.size > 1) {
-                    IconButton(onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1 + results.size) % results.size) } }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.ChevronLeft, null, modifier = Modifier.size(20.dp))
+                    IconButton(onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1 + results.size) % results.size) } }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.ChevronLeft, stringResource(R.string.cd_previous_qr), modifier = Modifier.size(20.dp))
                     }
-                    IconButton(onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1) % results.size) } }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(20.dp))
+                    IconButton(onClick = { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1) % results.size) } }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Default.ChevronRight, stringResource(R.string.cd_next_qr), modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -247,7 +246,12 @@ fun ScanningIndicator(scanlineY: Float) {
 @Composable
 fun NotFoundContent() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 4.dp)) {
-        Text("🔎", fontSize = 32.sp)
+        Icon(
+            imageVector = Icons.Default.QrCode,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp)
+        )
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.qr_not_found), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
     }
@@ -275,18 +279,26 @@ private fun UrlResult(context: Context, result: QrResult.Url) {
     val qrActionOpenLink = stringResource(R.string.qr_action_open_link)
     val qrActionCopy = stringResource(R.string.qr_action_copy)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("🔗", fontSize = 42.sp)
+        Icon(
+            imageVector = Icons.Default.Link,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp)
+        )
         Spacer(Modifier.height(4.dp))
         Text(result.displayUrl.substringBefore("/"), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         Text(
             text = result.displayUrl,
             style = MaterialTheme.typography.labelSmall.copy(
-                color = Color(0xFF1A73E8), 
+                color = MaterialTheme.colorScheme.primary,
                 textDecoration = TextDecoration.Underline
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable { openUrl(context, result.url, toastCannotOpenLink) }.padding(2.dp)
+            modifier = Modifier
+                .clickable { openUrl(context, result.url, toastCannotOpenLink) }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         )
         Spacer(Modifier.height(20.dp))
         ActionRow { PrimaryAction(qrActionOpenLink) { openUrl(context, result.url, toastCannotOpenLink) }; SecondaryAction(qrActionCopy) { copyToClipboard(context, "URL", result.url, toastCopied) } }
@@ -353,7 +365,12 @@ private fun VCardResult(context: Context, result: QrResult.VCard) {
     val qrActionCopy = stringResource(R.string.qr_action_copy)
     val saveLabel = stringResource(R.string.save)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("👤", fontSize = 42.sp)
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp)
+        )
         if (result.name != null) Text(result.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         val sub = listOfNotNull(result.phone, result.email).joinToString(" · ")
         if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -400,7 +417,12 @@ private fun PlainTextResult(context: Context, result: QrResult.PlainText) {
     val qrActionCopy = stringResource(R.string.qr_action_copy)
     val qrActionTranslate = stringResource(R.string.qr_action_translate)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("📝", fontSize = 42.sp)
+        Icon(
+            imageVector = Icons.Default.Description,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp)
+        )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "\"${result.text}\"", 
@@ -420,15 +442,21 @@ private fun PlainTextResult(context: Context, result: QrResult.PlainText) {
 
 @Composable
 private fun ActionRow(content: @Composable () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { content() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) { content() }
 }
 
 @Composable
 private fun PrimaryAction(label: String, onClick: () -> Unit) {
-    Button(onClick = onClick, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), modifier = Modifier.height(44.dp)) { Text(label, style = MaterialTheme.typography.labelMedium) }
+    Button(onClick = onClick, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), modifier = Modifier.heightIn(min = 48.dp)) { Text(label, style = MaterialTheme.typography.labelMedium) }
 }
 
 @Composable
 private fun SecondaryAction(label: String, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), modifier = Modifier.height(44.dp)) { Text(label, style = MaterialTheme.typography.labelMedium) }
+    FilledTonalButton(onClick = onClick, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), modifier = Modifier.heightIn(min = 48.dp)) { Text(label, style = MaterialTheme.typography.labelMedium) }
 }

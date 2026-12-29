@@ -59,6 +59,7 @@
     <string name="label_enable_accessibility_subtitle">To do its job properly, the app needs this permission.\nTap allow and we\'re good to go! &#x1F44D;</string>
     <string name="label_optional_assistant">OPTIONAL: For Home Button Trigger</string>
     <string name="label_default_assistant_set">Default Assistant Set</string>
+    <string name="label_default_assistant_set_subtitle">CircleToSearch is ready from the Home button or edge gesture.</string>
     <string name="label_set_default_assistant">Set as Default Assistant</string>
     <string name="label_set_default_assistant_subtitle">Hold the Home button or edge-swipe up to summon CircleToSearch.</string>
     <string name="section_customization">CUSTOMIZATION</string>
@@ -153,10 +154,13 @@
     <string name="btn_add_overlay">Add Overlay</string>
     <string name="label_no_overlays">No overlays added. Click Add Overlay to start.</string>
     <string name="label_overlay_number">Overlay %1$d</string>
-    <string name="label_x_position">Horizontal Position (X): %1$ddp</string>
-    <string name="label_y_position">Vertical Position (Y): %1$ddp</string>
-    <string name="label_width">Width: %1$ddp</string>
-    <string name="label_height">Height: %1$ddp</string>
+    <string name="label_x_position">Horizontal position (X)</string>
+    <string name="label_y_position">Vertical position (Y)</string>
+    <string name="label_width">Width</string>
+    <string name="label_height">Height</string>
+    <string name="label_value_pixels">%1$d px</string>
+    <string name="label_segment_size">%1$d × %2$d px</string>
+    <string name="label_no_gestures">No gestures configured</string>
     <string name="section_gestures">Gestures</string>
     <string name="gestures_subtitle">Configure taps, long press &amp; swipes</string>
     <string name="title_configure_gestures">Configure Gestures</string>
@@ -256,6 +260,10 @@
     <string name="cd_language">Change language</string>
     <string name="language_english">English</string>
     <string name="language_simplified_chinese">Simplified Chinese</string>
+    <string name="label_select_area">Select an area</string>
+    <string name="label_drag_to_select">Drag across the screenshot to select an area</string>
+    <string name="cd_previous_qr">Previous result</string>
+    <string name="cd_next_qr">Next result</string>
     <string name="label_chatgpt">ChatGPT</string>
     <string name="label_sending_to_chatgpt">Sending to ChatGPT…</string>
     <string name="toast_chatgpt_not_available">ChatGPT is not installed or cannot receive this content.</string>

@@ -5,173 +5,215 @@
 package com.kaori.circletosearch.ui
 
 import android.content.Context
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.core.content.ContextCompat
-import android.os.Build
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.res.stringResource
 import com.kaori.circletosearch.R
 import com.kaori.circletosearch.data.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OverlaySettingsScreen(
-    onBack: () -> Unit
-) {
-    // Handle system back press
-    androidx.activity.compose.BackHandler(onBack = onBack)
-    
+fun OverlaySettingsScreen(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+
     val context = LocalContext.current
-    val configManager = remember { OverlayConfigurationManager(context) }
+    val configManager = remember(context) { OverlayConfigurationManager(context) }
     var config by remember { mutableStateOf(configManager.getConfig()) }
-    
-    // Save on changes - Updates in REALTIME
+
     fun updateConfig(newConfig: OverlayConfig) {
         config = newConfig
         configManager.saveConfig(newConfig)
     }
 
-    val overlayPalette = rememberOverlayPalette(context)
-    
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.title_overlay_settings), fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.title_overlay_settings),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.cd_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back)
+                        )
                     }
                 },
                 actions = {
-                    IconButton(onClick = { 
-                        updateConfig(OverlayConfig()) // Reset
-                    }) {
-                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_reset))
+                    IconButton(onClick = { updateConfig(OverlayConfig()) }) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.cd_reset)
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
-        }
-    ) { padding ->
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Main Toggles
-            SettingsSectionHeader(title = stringResource(R.string.general))
-            SettingsToggleItem(
-                title = stringResource(R.string.overlay_setting_enable_title),
-                subtitle = stringResource(R.string.overlay_setting_enable_subtitle),
-                icon = Icons.Default.Layers,
-                checked = config.isEnabled,
-                onCheckedChange = { updateConfig(config.copy(isEnabled = it)) }
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            SettingsToggleItem(
-                title = stringResource(R.string.overlay_setting_landscape_title),
-                subtitle = stringResource(R.string.overlay_setting_landscape_subtitle),
-                icon = Icons.Default.ScreenRotation,
-                checked = config.isEnabledInLandscape,
-                onCheckedChange = { updateConfig(config.copy(isEnabledInLandscape = it)) }
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            SettingsToggleItem(
-                title = stringResource(R.string.overlay_setting_show_title),
-                subtitle = stringResource(R.string.overlay_setting_show_subtitle),
-                icon = Icons.Default.Visibility,
-                checked = config.isVisible,
-                onCheckedChange = { updateConfig(config.copy(isVisible = it)) }
-            )
+            SettingsSectionHeader(stringResource(R.string.general))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column {
+                    SettingsToggleItem(
+                        title = stringResource(R.string.overlay_setting_enable_title),
+                        subtitle = stringResource(R.string.overlay_setting_enable_subtitle),
+                        icon = Icons.Default.Layers,
+                        checked = config.isEnabled,
+                        onCheckedChange = { updateConfig(config.copy(isEnabled = it)) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsToggleItem(
+                        title = stringResource(R.string.overlay_setting_landscape_title),
+                        subtitle = stringResource(R.string.overlay_setting_landscape_subtitle),
+                        icon = Icons.Default.ScreenRotation,
+                        checked = config.isEnabledInLandscape,
+                        onCheckedChange = { updateConfig(config.copy(isEnabledInLandscape = it)) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsToggleItem(
+                        title = stringResource(R.string.overlay_setting_show_title),
+                        subtitle = stringResource(R.string.overlay_setting_show_subtitle),
+                        icon = Icons.Default.Visibility,
+                        checked = config.isVisible,
+                        onCheckedChange = { updateConfig(config.copy(isVisible = it)) }
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // 2. Overlays List
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SettingsSectionHeader(title = stringResource(R.string.section_overlays))
-                TextButton(onClick = {
-                    // Add new overlay segment
-                    val currentSegments = config.segments.toMutableList()
-                    currentSegments.add(OverlaySegment(xOffset = 300)) // Add with some offset so it doesn't overlap perfectly if 0
-                    updateConfig(config.copy(segments = currentSegments))
-                }) {
+                SettingsSectionHeader(
+                    title = stringResource(R.string.section_overlays),
+                    modifier = Modifier.weight(1f)
+                )
+                FilledTonalButton(
+                    onClick = {
+                        val segments = config.segments.toMutableList()
+                        segments.add(OverlaySegment(xOffset = 300))
+                        updateConfig(config.copy(segments = segments))
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.btn_add_overlay))
                 }
             }
-            
+
             if (config.segments.isEmpty()) {
-                Text(
-                    stringResource(R.string.label_no_overlays),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.label_no_overlays),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
 
             config.segments.forEachIndexed { index, segment ->
                 SegmentEditorItem(
                     index = index,
                     segment = segment,
-                    overlayPalette = overlayPalette,
                     isExpanded = config.activeSegmentIndex == index,
                     onExpandToggle = {
                         val nextIndex = if (config.activeSegmentIndex == index) -1 else index
                         updateConfig(config.copy(activeSegmentIndex = nextIndex))
                     },
                     onUpdate = { updatedSegment ->
-                        val newSegments = config.segments.toMutableList()
-                        newSegments[index] = updatedSegment
-                        updateConfig(config.copy(segments = newSegments))
+                        val segments = config.segments.toMutableList()
+                        segments[index] = updatedSegment
+                        updateConfig(config.copy(segments = segments))
                     },
                     onDelete = {
-                        val newSegments = config.segments.toMutableList()
-                        newSegments.removeAt(index)
-                        // If we deleted the active one or shifted indices, reset/update active index
-                        val nextActiveIndex = if (config.activeSegmentIndex == index) -1 
-                                              else if (config.activeSegmentIndex > index) config.activeSegmentIndex - 1
-                                              else config.activeSegmentIndex
-                        updateConfig(config.copy(segments = newSegments, activeSegmentIndex = nextActiveIndex))
+                        val segments = config.segments.toMutableList()
+                        segments.removeAt(index)
+                        val nextActiveIndex = when {
+                            config.activeSegmentIndex == index -> -1
+                            config.activeSegmentIndex > index -> config.activeSegmentIndex - 1
+                            else -> config.activeSegmentIndex
+                        }
+                        updateConfig(
+                            config.copy(
+                                segments = segments,
+                                activeSegmentIndex = nextActiveIndex
+                            )
+                        )
                     }
                 )
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SegmentEditorItem(
     index: Int,
     segment: OverlaySegment,
-    overlayPalette: List<Color>,
     isExpanded: Boolean,
     onExpandToggle: () -> Unit,
     onUpdate: (OverlaySegment) -> Unit,
@@ -179,130 +221,220 @@ fun SegmentEditorItem(
 ) {
     var showGestureDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    
-    // Get screen dimensions for sliders
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.toFloat() * 3 // Rough dp to px. 
-    val screenHeight = configuration.screenHeightDp.toFloat() * 3
-    // Use actual resource metrics if possible, but LocalConfiguration is easiest in Compose. 
-    // To be safer and strictly follow "screen boundaries", we can clamp. 
-    // But since pixels vary by density, let's allow a generous but bounded range based on config.
-    // 3.0 density is common (XXHDPI). 
-    // We will just use a reasonably high cap matching probable max resolution (e.g. 1440p width -> ~1500, height -> ~3000)
-    // Actually, user said "limit sliders to screen boundaries".
-    // I should probably pass exact screen metrics from MainActivity or Context.
-    val metrics = LocalContext.current.resources.displayMetrics
-    val maxWidth = metrics.widthPixels.toFloat()
-    val maxHeight = metrics.heightPixels.toFloat()
+    val metrics = context.resources.displayMetrics
+    val maxWidth = metrics.widthPixels.toFloat().coerceAtLeast(10f)
+    val maxHeight = metrics.heightPixels.toFloat().coerceAtLeast(10f)
+    val maxX = (maxWidth - segment.width).coerceAtLeast(1f)
+    val maxY = (maxHeight - segment.height).coerceAtLeast(1f)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha=0.3f)),
-        shape = RoundedCornerShape(16.dp)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // Header
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { onExpandToggle() }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onExpandToggle)
+                    .padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Layers,
-                    contentDescription = null,
-                    tint = overlayPalette[index % overlayPalette.size],
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.label_overlay_number, index + 1), fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.weight(1f))
-                
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = (index + 1).toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.label_overlay_number, index + 1),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.label_segment_size,
+                            segment.width,
+                            segment.height
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = onDelete) {
-                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.cd_delete),
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
                 Icon(
-                    if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null
+                    imageVector = if (isExpanded) {
+                        Icons.Default.ExpandLess
+                    } else {
+                        Icons.Default.ExpandMore
+                    },
+                    contentDescription = stringResource(
+                        if (isExpanded) R.string.cd_collapse else R.string.cd_expand
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
-            if (isExpanded) {
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                // Dimensions Sliders - Limited to Screen
-                // Dimensions Sliders - Limited to Screen
-                // Only Height is discrete (10px steps) per user request
-                
-                Text(stringResource(R.string.label_x_position, segment.xOffset), style = MaterialTheme.typography.labelMedium)
-                Slider(
-                    value = segment.xOffset.toFloat().coerceIn(0f, maxWidth),
-                    onValueChange = { onUpdate(segment.copy(xOffset = it.toInt())) },
-                    valueRange = 0f..maxWidth
-                )
-                
-                Text(stringResource(R.string.label_y_position, segment.yOffset), style = MaterialTheme.typography.labelMedium)
-                Slider(
-                    value = segment.yOffset.toFloat().coerceIn(0f, maxHeight),
-                    onValueChange = { onUpdate(segment.copy(yOffset = it.toInt())) },
-                    valueRange = 0f..maxHeight
-                )
-                
-                Text(stringResource(R.string.label_width, segment.width), style = MaterialTheme.typography.labelMedium)
-                Slider(
-                    value = segment.width.toFloat().coerceIn(10f, maxWidth),
-                    onValueChange = { onUpdate(segment.copy(width = it.toInt())) },
-                    valueRange = 10f..maxWidth
-                )
-                
-                Text(stringResource(R.string.label_height, segment.height), style = MaterialTheme.typography.labelMedium)
-                val hRange = 10f..3000f
-                val hSteps = ((hRange.endInclusive - hRange.start) / 10).toInt() - 1
-                Slider(
-                    value = segment.height.toFloat().coerceIn(10f, maxHeight),
-                    onValueChange = { onUpdate(segment.copy(height = it.toInt())) },
-                    valueRange = 10f..maxHeight
-                )
 
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=0.1f))
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                // Gestures
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showGestureDialog = true },
-                    verticalAlignment = Alignment.CenterVertically
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                Column(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Default.TouchApp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                         Text(stringResource(R.string.section_gestures), fontWeight = FontWeight.Bold)
-                         Text(stringResource(R.string.gestures_subtitle), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp))
-                }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Gesture Summary (first 2 non-none)
-                Column {
-                    segment.gestures.entries.filter { it.value != ActionType.NONE }.take(3).forEach {
-                        Text(
-                            "${it.key.getFriendlyName(context)}: ${it.value.getFriendlyName(context)}", 
-                            style = MaterialTheme.typography.bodySmall, 
-                            color = MaterialTheme.colorScheme.secondary
+                    SliderSetting(
+                        label = stringResource(R.string.label_x_position),
+                        value = segment.xOffset,
+                        valueRange = 0f..maxX,
+                        onValueChange = { onUpdate(segment.copy(xOffset = it)) }
+                    )
+                    SliderSetting(
+                        label = stringResource(R.string.label_y_position),
+                        value = segment.yOffset,
+                        valueRange = 0f..maxY,
+                        onValueChange = { onUpdate(segment.copy(yOffset = it)) }
+                    )
+                    SliderSetting(
+                        label = stringResource(R.string.label_width),
+                        value = segment.width,
+                        valueRange = 10f..maxWidth,
+                        onValueChange = { onUpdate(segment.copy(width = it)) }
+                    )
+                    SliderSetting(
+                        label = stringResource(R.string.label_height),
+                        value = segment.height,
+                        valueRange = 10f..maxHeight,
+                        onValueChange = { onUpdate(segment.copy(height = it)) }
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    Surface(
+                        onClick = { showGestureDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer
+                    ) {
+                        ListItem(
+                            headlineContent = {
+                                Text(stringResource(R.string.section_gestures))
+                            },
+                            supportingContent = {
+                                Text(stringResource(R.string.gestures_subtitle))
+                            },
+                            leadingContent = {
+                                Icon(
+                                    Icons.Default.TouchApp,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            trailingContent = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            colors = ListItemDefaults.colors(
+                                containerColor = Color.Transparent
+                            )
                         )
+                    }
+
+                    val configuredGestures = segment.gestures.entries
+                        .filter { it.value != ActionType.NONE }
+                        .take(3)
+                    if (configuredGestures.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.label_no_gestures),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            configuredGestures.forEach { (gesture, action) ->
+                                Text(
+                                    text = "${gesture.getFriendlyName(context)}: ${action.getFriendlyName(context)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
-    
+
     if (showGestureDialog) {
         GestureConfigDialog(
             segment = segment,
             onDismiss = { showGestureDialog = false },
             onUpdate = onUpdate
+        )
+    }
+}
+
+@Composable
+private fun SliderSetting(
+    label: String,
+    value: Int,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Int) -> Unit
+) {
+    val safeValue = value.toFloat().coerceIn(valueRange.start, valueRange.endInclusive)
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = stringResource(R.string.label_value_pixels, safeValue.toInt()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+        Slider(
+            value = safeValue,
+            onValueChange = { onValueChange(it.toInt()) },
+            valueRange = valueRange,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -315,92 +447,104 @@ fun GestureConfigDialog(
 ) {
     var showAppPicker by remember { mutableStateOf<GestureType?>(null) }
     val context = LocalContext.current
-    
+
     if (showAppPicker != null) {
         AppPickerDialog(
             onDismiss = { showAppPicker = null },
-            onAppSelected = { pkg -> 
-                 val gesture = showAppPicker!!
-                 val newGestures = segment.gestures.toMutableMap()
-                 newGestures[gesture] = ActionType.OPEN_APP
-                 
-                 val newData = segment.gestureData.toMutableMap()
-                 newData[gesture] = pkg
-                 
-                 onUpdate(segment.copy(gestures = newGestures, gestureData = newData))
-                 showAppPicker = null
+            onAppSelected = { packageName ->
+                val gesture = showAppPicker
+                if (gesture != null) {
+                    val gestures = segment.gestures.toMutableMap()
+                    gestures[gesture] = ActionType.OPEN_APP
+                    val gestureData = segment.gestureData.toMutableMap()
+                    gestureData[gesture] = packageName
+                    onUpdate(segment.copy(gestures = gestures, gestureData = gestureData))
+                    showAppPicker = null
+                }
             }
         )
     }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false) // Allow full width control
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp) // Screen padding
-                .fillMaxHeight(0.85f)
+                .padding(16.dp)
+                .fillMaxHeight(0.88f),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
         ) {
             Column(
-                modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.title_configure_gestures), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(16.dp))
-                
+                Text(
+                    text = stringResource(R.string.title_configure_gestures),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Text(
+                    text = stringResource(R.string.gestures_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 GestureType.values().forEach { gesture ->
                     val currentAction = segment.gestures[gesture] ?: ActionType.NONE
-                    var showPicker by remember { mutableStateOf(false) }
-                    
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                    var showPicker by remember(gesture) { mutableStateOf(false) }
+                    val actionLabel = if (currentAction == ActionType.OPEN_APP) {
+                        val packageName = segment.gestureData[gesture]
+                        val appName = runCatching {
+                            val info = context.packageManager.getApplicationInfo(packageName ?: "", 0)
+                            context.packageManager.getApplicationLabel(info).toString()
+                        }.getOrDefault(packageName ?: context.getString(R.string.unknown_app))
+                        stringResource(R.string.label_open_app, appName)
+                    } else {
+                        currentAction.getFriendlyName(context)
+                    }
+
+                    Text(
+                        text = gesture.getFriendlyName(context),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Surface(
+                        onClick = { showPicker = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer
                     ) {
-                        Text(
-                            gesture.getFriendlyName(context), 
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-                        )
-                        
-                        Surface(
-                            onClick = { showPicker = true },
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val actionIcon = getActionIcon(currentAction)
-                                Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(modifier = Modifier.width(12.dp))
-                                
-                                var label = currentAction.getFriendlyName(context)
-                                if (currentAction == ActionType.OPEN_APP) {
-                                    val pkg = segment.gestureData[gesture]
-                                    val appName = runCatching { 
-                                        val info = context.packageManager.getApplicationInfo(pkg ?: "", 0)
-                                        context.packageManager.getApplicationLabel(info).toString()
-                                    }.getOrDefault(pkg ?: context.getString(R.string.unknown_app))
-                                    label = stringResource(R.string.label_open_app, appName)
-                                }
-                                
-                                Text(
-                                    label, 
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1, 
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                
-                                Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                            }
+                            Icon(
+                                imageVector = getActionIcon(currentAction),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = actionLabel,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
@@ -412,21 +556,21 @@ fun GestureConfigDialog(
                                 if (action == ActionType.OPEN_APP) {
                                     showAppPicker = gesture
                                 } else {
-                                    val newGestures = segment.gestures.toMutableMap()
-                                    newGestures[gesture] = action
-                                    onUpdate(segment.copy(gestures = newGestures))
+                                    val gestures = segment.gestures.toMutableMap()
+                                    gestures[gesture] = action
+                                    onUpdate(segment.copy(gestures = gestures))
                                 }
                                 showPicker = false
                             }
                         )
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(16.dp))
+
                 Button(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.btn_close))
                 }
@@ -448,56 +592,82 @@ fun ActionPickerDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
-                .fillMaxHeight(0.8f)
+                .padding(16.dp)
+                .fillMaxHeight(0.82f),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Text(stringResource(R.string.title_select_action), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.title_select_action),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     items(ActionType.values().size) { index ->
                         val action = ActionType.values()[index]
                         val isSelected = action == currentAction
-                        
                         Surface(
                             onClick = { onActionSelected(action) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    getActionIcon(action), 
-                                    contentDescription = null, 
-                                    modifier = Modifier.size(24.dp),
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    action.getFriendlyName(context),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
-                                if (isSelected) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                }
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                Color.Transparent
                             }
+                        ) {
+                            ListItem(
+                                headlineContent = {
+                                    Text(
+                                        text = action.getFriendlyName(context),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                },
+                                leadingContent = {
+                                    Icon(
+                                        imageVector = getActionIcon(action),
+                                        contentDescription = null,
+                                        tint = if (isSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                },
+                                trailingContent = if (isSelected) {
+                                    {
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = stringResource(R.string.label_selected),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                            )
                         }
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             }
@@ -510,7 +680,7 @@ fun getActionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.SCREENSHOT -> Icons.Default.Screenshot
     ActionType.FLASHLIGHT -> Icons.Default.FlashlightOn
     ActionType.HOME -> Icons.Default.Home
-    ActionType.BACK -> Icons.Default.ArrowBack
+    ActionType.BACK -> Icons.AutoMirrored.Filled.ArrowBack
     ActionType.RECENTS -> Icons.Default.History
     ActionType.LOCK_SCREEN -> Icons.Default.Lock
     ActionType.OPEN_NOTIFICATIONS -> Icons.Default.Notifications
@@ -531,36 +701,38 @@ fun getActionIcon(action: ActionType): ImageVector = when (action) {
 fun AppPickerDialog(onDismiss: () -> Unit, onAppSelected: (String) -> Unit) {
     val context = LocalContext.current
     data class AppItem(val label: String, val packageName: String)
-    
-    // Full list
+
     var allApps by remember { mutableStateOf<List<AppItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    
-    // Search
     var searchQuery by remember { mutableStateOf("") }
-    
-    // Filtered list
     val filteredApps = remember(allApps, searchQuery) {
-        if (searchQuery.isEmpty()) allApps
-        else allApps.filter { 
-            it.label.contains(searchQuery, ignoreCase = true) || 
-            it.packageName.contains(searchQuery, ignoreCase = true) 
+        if (searchQuery.isEmpty()) {
+            allApps
+        } else {
+            allApps.filter {
+                it.label.contains(searchQuery, ignoreCase = true) ||
+                    it.packageName.contains(searchQuery, ignoreCase = true)
+            }
         }
     }
-    
+
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val pm = context.packageManager
-            val allPackages = pm.getInstalledPackages(0)
-            val list = allPackages.mapNotNull { pkg ->
-                val intent = pm.getLaunchIntentForPackage(pkg.packageName)
-                if (intent != null) {
-                    val label = pkg.applicationInfo?.loadLabel(pm).toString()
-                    AppItem(label, pkg.packageName)
-                } else null
-            }.sortedBy { it.label.lowercase() }
-            
-            allApps = list
+        try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val packageManager = context.packageManager
+                val apps = packageManager.getInstalledPackages(0).mapNotNull { packageInfo ->
+                    if (packageManager.getLaunchIntentForPackage(packageInfo.packageName) != null) {
+                        AppItem(
+                            label = packageInfo.applicationInfo?.loadLabel(packageManager).toString(),
+                            packageName = packageInfo.packageName
+                        )
+                    } else {
+                        null
+                    }
+                }.sortedBy { it.label.lowercase() }
+                allApps = apps
+            }
+        } finally {
             isLoading = false
         }
     }
@@ -570,72 +742,98 @@ fun AppPickerDialog(onDismiss: () -> Unit, onAppSelected: (String) -> Unit) {
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
-                .fillMaxHeight(0.85f)
+                .padding(16.dp)
+                .fillMaxHeight(0.88f),
+            shape = MaterialTheme.shapes.extraLarge,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            )
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Text(stringResource(R.string.title_select_app), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                // Search Bar
+                Text(
+                    text = stringResource(R.string.title_select_app),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.hint_search_apps)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = null)
+                    },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
-                
                 Spacer(modifier = Modifier.height(12.dp))
-                
+
                 if (isLoading) {
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                         CircularProgressIndicator()
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
                 } else {
-                    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.weight(1f)) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         items(filteredApps.size) { index ->
                             val app = filteredApps[index]
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onAppSelected(app.packageName) }
-                                    .padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Surface(
+                                onClick = { onAppSelected(app.packageName) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium,
+                                color = Color.Transparent
                             ) {
-                                // App Icon using AndroidView for performance (avoids Bitmap conversion lag in Compose)
-                                androidx.compose.ui.viewinterop.AndroidView(
-                                    factory = { ctx ->
-                                        android.widget.ImageView(ctx).apply {
-                                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                                        }
-                                    },
-                                    update = { imageView ->
-                                        // Load icon
-                                        try {
-                                            val icon = context.packageManager.getApplicationIcon(app.packageName)
-                                            imageView.setImageDrawable(icon)
-                                        } catch (e: Exception) {
-                                            imageView.setImageResource(android.R.drawable.sym_def_app_icon)
-                                        }
-                                    },
-                                    modifier = Modifier.size(40.dp)
-                                )
-                                
-                                Spacer(modifier = Modifier.width(16.dp))
-                                
-                                Column {
-                                    Text(app.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                    Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 64.dp)
+                                        .padding(horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    androidx.compose.ui.viewinterop.AndroidView(
+                                        factory = { ctx ->
+                                            android.widget.ImageView(ctx).apply {
+                                                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                                            }
+                                        },
+                                        update = { imageView ->
+                                            try {
+                                                imageView.setImageDrawable(
+                                                    context.packageManager.getApplicationIcon(app.packageName)
+                                                )
+                                            } catch (_: Exception) {
+                                                imageView.setImageResource(android.R.drawable.sym_def_app_icon)
+                                            }
+                                        },
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(16.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = app.label,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = app.packageName,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
-                            Divider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha=0.5f))
                         }
                     }
                 }
@@ -643,41 +841,14 @@ fun AppPickerDialog(onDismiss: () -> Unit, onAppSelected: (String) -> Unit) {
         }
     }
 }
-@Composable
-fun rememberOverlayPalette(context: Context): List<Color> {
-    return remember(context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            listOf(
-                android.R.color.system_accent1_200,
-                android.R.color.system_accent2_200,
-                android.R.color.system_accent3_200,
-                android.R.color.system_neutral1_200,
-                android.R.color.system_neutral2_200
-            ).map { 
-                Color(ContextCompat.getColor(context, it))
-            }
-        } else {
-            listOf(
-                Color.Red,
-                Color.Green,
-                Color.Blue,
-                Color.Yellow,
-                Color.Magenta
-            )
-        }
-    }
-}
 
 @Composable
-private fun SettingsSectionHeader(title: String) {
+private fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge.copy(
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
-        ),
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(bottom = 12.dp)
+        modifier = modifier.padding(bottom = 4.dp)
     )
 }
 
@@ -689,41 +860,38 @@ private fun SettingsToggleItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Row(
+    ListItem(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.padding(12.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            .clickable(role = Role.Switch) { onCheckedChange(!checked) },
+        headlineContent = {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+        },
+        supportingContent = {
             Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        )
-    }
+        },
+        leadingContent = {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+        },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
 }

@@ -11,26 +11,22 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +44,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -167,6 +163,9 @@ fun CircleToSearchScreen(
         selection?.let { box -> cropSelection(source, box, canvasSize) }
     }
 
+    val selectionColor = MaterialTheme.colorScheme.primary
+    val selectionHandleColor = MaterialTheme.colorScheme.onPrimary
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -246,10 +245,15 @@ fun CircleToSearchScreen(
                 )
                 selection?.let { box ->
                     drawRect(
-                        color = Color(0xFF10A37F),
+                        color = selectionColor.copy(alpha = 0.12f),
+                        topLeft = Offset(box.left, box.top),
+                        size = Size(box.width, box.height)
+                    )
+                    drawRect(
+                        color = selectionColor,
                         topLeft = Offset(box.left, box.top),
                         size = Size(box.width, box.height),
-                        style = Stroke(width = 4.dp.toPx())
+                        style = Stroke(width = 3.dp.toPx())
                     )
                     listOf(
                         Offset(box.left, box.top),
@@ -257,7 +261,8 @@ fun CircleToSearchScreen(
                         Offset(box.left, box.bottom),
                         Offset(box.right, box.bottom)
                     ).forEach { handle ->
-                        drawCircle(Color(0xFF10A37F), radius = 10.dp.toPx(), center = handle)
+                        drawCircle(selectionColor, radius = 12.dp.toPx(), center = handle)
+                        drawCircle(selectionHandleColor, radius = 4.dp.toPx(), center = handle)
                     }
                 }
             }
@@ -266,24 +271,43 @@ fun CircleToSearchScreen(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 12.dp, start = 20.dp, end = 20.dp)
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 12.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            tonalElevation = 6.dp
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+            tonalElevation = 6.dp,
+            shadowElevation = 4.dp
         ) {
             Row(
-                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.label_chatgpt),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                Icon(
+                    imageVector = Icons.Default.CropFree,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
                 )
-                IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_close))
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.label_select_area),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.label_drag_to_select),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onClose) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.cd_close)
+                    )
                 }
             }
         }
@@ -292,36 +316,61 @@ fun CircleToSearchScreen(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 12.dp, vertical = 24.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                tonalElevation = 8.dp
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                    .fillMaxWidth()
+                    .widthIn(max = 520.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                tonalElevation = 8.dp,
+                shadowElevation = 6.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TextButton(onClick = { selectedBitmap()?.let { imageShareRequest = it } }) {
-                            Text(stringResource(R.string.action_share_image_chatgpt))
-                        }
-                        TextButton(onClick = { selectedBitmap()?.let { imageSaveRequest = it } }) {
-                            Text(stringResource(R.string.action_save_image))
-                        }
+                        DockActionButton(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.AutoMirrored.Filled.Send,
+                            label = stringResource(R.string.action_share_image_chatgpt),
+                            primary = true,
+                            onClick = { selectedBitmap()?.let { imageShareRequest = it } }
+                        )
+                        DockActionButton(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Save,
+                            label = stringResource(R.string.action_save_image),
+                            onClick = { selectedBitmap()?.let { imageSaveRequest = it } }
+                        )
                     }
                     Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TextButton(onClick = { selectedBitmap()?.let { ocrRequest = OcrRequest(it, OcrDestination.CLIPBOARD) } }) {
-                            Text(stringResource(R.string.action_ocr_copy))
-                        }
-                        TextButton(onClick = { selectedBitmap()?.let { ocrRequest = OcrRequest(it, OcrDestination.CHATGPT) } }) {
-                            Text(stringResource(R.string.action_ocr_chatgpt))
-                        }
+                        DockActionButton(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.ContentCopy,
+                            label = stringResource(R.string.action_ocr_copy),
+                            onClick = {
+                                selectedBitmap()?.let {
+                                    ocrRequest = OcrRequest(it, OcrDestination.CLIPBOARD)
+                                }
+                            }
+                        )
+                        DockActionButton(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.TextFields,
+                            label = stringResource(R.string.action_ocr_chatgpt),
+                            onClick = {
+                                selectedBitmap()?.let {
+                                    ocrRequest = OcrRequest(it, OcrDestination.CHATGPT)
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -330,18 +379,67 @@ fun CircleToSearchScreen(
         if (isProcessing) {
             Surface(
                 modifier = Modifier.align(Alignment.Center),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                tonalElevation = 8.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text(processingText)
+                    Text(
+                        text = processingText,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DockActionButton(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    primary: Boolean = false,
+    onClick: () -> Unit
+) {
+    val buttonModifier = modifier.heightIn(min = 52.dp)
+    if (primary) {
+        Button(
+            onClick = onClick,
+            modifier = buttonModifier,
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    } else {
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            shape = MaterialTheme.shapes.medium,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
