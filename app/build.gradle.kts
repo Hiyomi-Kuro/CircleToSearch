@@ -23,6 +23,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val includeUniversalDebugApk = providers.gradleProperty("universalDebugApk").orNull?.toBoolean() ?: false
+
 android {
     namespace = "com.kaori.circletosearch"
     compileSdk {
@@ -91,7 +93,7 @@ android {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = false
+            isUniversalApk = includeUniversalDebugApk
         }
     }
 
